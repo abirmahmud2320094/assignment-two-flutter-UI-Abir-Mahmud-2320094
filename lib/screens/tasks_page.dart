@@ -63,35 +63,21 @@ class _TasksPageState extends State<TasksPage> {
         .toList();
   }
 
-  Future<void> _addTask() async {
-    String enteredTitle = '';
-    final title = await showDialog<String>(
+  Future<String?> _showTaskEditor({
+    required String initialTitle,
+    required bool isEditing,
+  }) {
+    return showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add a task'),
-        content: TextField(
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Task title',
-            border: OutlineInputBorder(),
-          ),
-          onChanged: (value) => enteredTitle = value,
-          onSubmitted: (value) => Navigator.pop(context, value.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, enteredTitle.trim()),
-            child: const Text('Add'),
-          ),
-        ],
-      ),
+      builder: (context) =>
+          _TaskEditorDialog(initialTitle: initialTitle, isEditing: isEditing),
     );
+  }
 
-    if (title == null || title.isEmpty || !mounted) return;
+  Future<void> _addTask() async {
+    final title = await _showTaskEditor(initialTitle: '', isEditing: false);
+    if (title == null || !mounted) return;
+
     setState(() {
       _tasks.insert(
         0,
@@ -104,6 +90,51 @@ class _TasksPageState extends State<TasksPage> {
         ),
       );
     });
+    showAppMessage(context, 'Task added.');
+  }
+
+  Future<void> _editTask(StudyTask task) async {
+    final title = await _showTaskEditor(
+      initialTitle: task.title,
+      isEditing: true,
+    );
+    if (title == null || !mounted) return;
+
+    setState(() {
+      task.title = title;
+    });
+    showAppMessage(context, 'Task updated.');
+  }
+
+  Future<void> _deleteTask(StudyTask task) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete task?'),
+        content: Text('“${task.title}” will be removed from your task list.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete != true || !mounted) return;
+    setState(() {
+      _tasks.remove(task);
+    });
+    showAppMessage(context, 'Task deleted.');
+  }
+
+  void _showTaskDates() {
+    showAppMessage(context, 'Sample tasks are grouped by today and tomorrow.');
   }
 
   void _toggleTask(StudyTask task, bool? isChecked) {
@@ -125,6 +156,7 @@ class _TasksPageState extends State<TasksPage> {
       backgroundColor: AppColors.background,
       floatingActionButton: FloatingActionButton(
         onPressed: _addTask,
+        tooltip: 'Add task',
         backgroundColor: AppColors.blue,
         foregroundColor: AppColors.white,
         child: const Icon(Icons.add),
@@ -135,9 +167,13 @@ class _TasksPageState extends State<TasksPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const PageHeading(
+              PageHeading(
                 title: 'Tasks',
-                trailing: RoundIconButton(icon: Icons.calendar_month_outlined),
+                trailing: RoundIconButton(
+                  icon: Icons.calendar_month_outlined,
+                  tooltip: 'Task dates',
+                  onPressed: _showTaskDates,
+                ),
               ),
               const SizedBox(height: 18),
               TextField(
@@ -168,12 +204,16 @@ class _TasksPageState extends State<TasksPage> {
                 title: 'TODAY · FRI, 13 NOV',
                 tasks: todayTasks,
                 onChanged: _toggleTask,
+                onEdit: _editTask,
+                onDelete: _deleteTask,
               ),
               const SizedBox(height: 22),
               _TaskSection(
                 title: 'TOMORROW · SAT, 14 NOV',
                 tasks: tomorrowTasks,
                 onChanged: _toggleTask,
+                onEdit: _editTask,
+                onDelete: _deleteTask,
               ),
               if (_matchingTasks.isEmpty) ...[
                 const SizedBox(height: 32),
@@ -192,6 +232,69 @@ class _TasksPageState extends State<TasksPage> {
   }
 }
 
+class _TaskEditorDialog extends StatefulWidget {
+  const _TaskEditorDialog({
+    required this.initialTitle,
+    required this.isEditing,
+  });
+
+  final String initialTitle;
+  final bool isEditing;
+
+  @override
+  State<_TaskEditorDialog> createState() => _TaskEditorDialogState();
+}
+
+class _TaskEditorDialogState extends State<_TaskEditorDialog> {
+  late final TextEditingController _titleController;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.initialTitle);
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.isEditing ? 'Edit task' : 'Add a task'),
+      content: TextField(
+        key: const ValueKey('task-title-input'),
+        autofocus: true,
+        controller: _titleController,
+        decoration: const InputDecoration(
+          hintText: 'Task title',
+          border: OutlineInputBorder(),
+        ),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (value) {
+          if (value.trim().isNotEmpty) {
+            Navigator.pop(context, value.trim());
+          }
+        },
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _titleController.text.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, _titleController.text.trim()),
+          child: Text(widget.isEditing ? 'Save' : 'Add'),
+        ),
+      ],
+    );
+  }
+}
+
 class StudyTask {
   StudyTask({
     required this.title,
@@ -202,7 +305,7 @@ class StudyTask {
     this.isCompleted = false,
   });
 
-  final String title;
+  String title;
   final String course;
   final String due;
   final String priority;
@@ -215,11 +318,15 @@ class _TaskSection extends StatelessWidget {
     required this.title,
     required this.tasks,
     required this.onChanged,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   final String title;
   final List<StudyTask> tasks;
   final void Function(StudyTask task, bool? isChecked) onChanged;
+  final ValueChanged<StudyTask> onEdit;
+  final ValueChanged<StudyTask> onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -250,7 +357,12 @@ class _TaskSection extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         for (final task in tasks) ...[
-          _TaskCard(task: task, onChanged: onChanged),
+          _TaskCard(
+            task: task,
+            onChanged: onChanged,
+            onEdit: onEdit,
+            onDelete: onDelete,
+          ),
           const SizedBox(height: 10),
         ],
       ],
@@ -259,10 +371,17 @@ class _TaskSection extends StatelessWidget {
 }
 
 class _TaskCard extends StatelessWidget {
-  const _TaskCard({required this.task, required this.onChanged});
+  const _TaskCard({
+    required this.task,
+    required this.onChanged,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final StudyTask task;
   final void Function(StudyTask task, bool? isChecked) onChanged;
+  final ValueChanged<StudyTask> onEdit;
+  final ValueChanged<StudyTask> onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -306,6 +425,20 @@ class _TaskCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           PriorityChip(task.priority),
+          PopupMenuButton<String>(
+            tooltip: 'Task actions',
+            onSelected: (action) {
+              if (action == 'edit') {
+                onEdit(task);
+              } else {
+                onDelete(task);
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'edit', child: Text('Edit')),
+              PopupMenuItem(value: 'delete', child: Text('Delete')),
+            ],
+          ),
         ],
       ),
     );

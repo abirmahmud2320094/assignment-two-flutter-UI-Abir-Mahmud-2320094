@@ -17,13 +17,6 @@ class _MainScreenState extends State<MainScreen> {
   final PageController _pageController = PageController();
   int _selectedPage = 0;
 
-  static const List<Widget> _pages = [
-    HomePage(),
-    TasksPage(),
-    ProfilePage(),
-    ProgressPage(),
-  ];
-
   @override
   void dispose() {
     _pageController.dispose();
@@ -43,6 +36,13 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      HomePage(onOpenTasks: () => _selectPage(1)),
+      const TasksPage(),
+      const ProfilePage(),
+      const ProgressPage(),
+    ];
+
     return Scaffold(
       body: PageView(
         controller: _pageController,
@@ -51,7 +51,7 @@ class _MainScreenState extends State<MainScreen> {
             _selectedPage = index;
           });
         },
-        children: _pages,
+        children: pages,
       ),
       bottomNavigationBar: SafeArea(
         top: false,

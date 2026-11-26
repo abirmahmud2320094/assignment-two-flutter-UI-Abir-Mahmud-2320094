@@ -13,17 +13,34 @@ class ProgressPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const PageHeading(
+            PageHeading(
               title: 'Progress',
-              trailing: RoundIconButton(icon: Icons.calendar_month_outlined),
+              trailing: RoundIconButton(
+                icon: Icons.calendar_month_outlined,
+                tooltip: 'Progress calendar',
+                onPressed: () => showAppMessage(
+                  context,
+                  'Weekly progress values are sample data.',
+                ),
+              ),
             ),
             const SizedBox(height: 16),
-            const CardSurface(
+            CardSurface(
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
                 children: [
-                  Icon(Icons.chevron_left, color: AppColors.muted),
-                  Expanded(
+                  IconButton(
+                    tooltip: 'Previous week',
+                    onPressed: () => showAppMessage(
+                      context,
+                      'Weekly progress uses sample data.',
+                    ),
+                    icon: const Icon(
+                      Icons.chevron_left,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                  const Expanded(
                     child: Text(
                       'This week · 9 to 15 Nov',
                       textAlign: TextAlign.center,
@@ -34,7 +51,17 @@ class ProgressPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Icon(Icons.chevron_right, color: AppColors.muted),
+                  IconButton(
+                    tooltip: 'Next week',
+                    onPressed: () => showAppMessage(
+                      context,
+                      'Weekly progress uses sample data.',
+                    ),
+                    icon: const Icon(
+                      Icons.chevron_right,
+                      color: AppColors.muted,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -75,7 +102,12 @@ class ProgressPage extends StatelessWidget {
             const SizedBox(height: 16),
             const _WeeklyGoalCard(),
             const SizedBox(height: 24),
-            const SectionTitle('Courses', trailing: 'Manage'),
+            SectionTitle(
+              'Courses',
+              trailing: 'Manage',
+              onTrailingTap: () =>
+                  showAppMessage(context, 'Course progress is sample data.'),
+            ),
             const SizedBox(height: 12),
             const _CourseCard(
               code: '464',

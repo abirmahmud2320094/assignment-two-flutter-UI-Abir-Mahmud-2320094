@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../ui/study_widgets.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.onOpenTasks});
+
+  final VoidCallback onOpenTasks;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +39,12 @@ class HomePage extends StatelessWidget {
                     ],
                   ),
                 ),
-                const RoundIconButton(icon: Icons.notifications_none),
+                RoundIconButton(
+                  icon: Icons.notifications_none,
+                  tooltip: 'Notifications',
+                  onPressed: () =>
+                      showAppMessage(context, 'You have no new notifications.'),
+                ),
               ],
             ),
             const SizedBox(height: 22),
@@ -45,21 +52,34 @@ class HomePage extends StatelessWidget {
             const SizedBox(height: 22),
             const _StudyGoalCard(),
             const SizedBox(height: 24),
-            const SectionTitle('Due soon', trailing: 'See all'),
+            SectionTitle(
+              'Due soon',
+              trailing: 'See all',
+              onTrailingTap: onOpenTasks,
+            ),
             const SizedBox(height: 12),
-            const _DueTaskCard(
+            _DueTaskCard(
               title: 'Lab 6: Navigation and routing',
               subtitle: 'CSE 464 · Today, 11:59 PM',
               priority: 'High',
+              onTap: onOpenTasks,
             ),
             const SizedBox(height: 10),
-            const _DueTaskCard(
+            _DueTaskCard(
               title: 'ER diagram for library system',
               subtitle: 'CSE 303 · Tomorrow, 5:00 PM',
               priority: 'Medium',
+              onTap: onOpenTasks,
             ),
             const SizedBox(height: 24),
-            const SectionTitle('Today’s classes', trailing: 'Timetable'),
+            SectionTitle(
+              'Today’s classes',
+              trailing: 'Timetable',
+              onTrailingTap: () => showAppMessage(
+                context,
+                'Your sample classes are shown below.',
+              ),
+            ),
             const SizedBox(height: 12),
             const Row(
               children: [
@@ -222,52 +242,64 @@ class _DueTaskCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.priority,
+    required this.onTap,
   });
 
   final String title;
   final String subtitle;
   final String priority;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return CardSurface(
-      padding: const EdgeInsets.all(13),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 36,
-            decoration: BoxDecoration(
-              color: priority == 'High' ? AppColors.red : AppColors.orange,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.navy,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: CardSurface(
+          padding: const EdgeInsets.all(13),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: priority == 'High' ? AppColors.red : AppColors.orange,
+                  borderRadius: BorderRadius.circular(4),
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  subtitle,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.navy,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              PriorityChip(priority),
+            ],
           ),
-          const SizedBox(width: 8),
-          PriorityChip(priority),
-        ],
+        ),
       ),
     );
   }

@@ -25,9 +25,30 @@ class _ProfilePageState extends State<ProfilePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const PageHeading(
+            PageHeading(
               title: 'Profile',
-              trailing: RoundIconButton(icon: Icons.settings_outlined),
+              trailing: RoundIconButton(
+                icon: Icons.settings_outlined,
+                tooltip: 'Profile settings',
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('Profile settings'),
+                      content: const Text(
+                        'Use the preference switches below to change these '
+                        'options. They are not saved after closing the app.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Close'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
             const SizedBox(height: 14),
             const Center(

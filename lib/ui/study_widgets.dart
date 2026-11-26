@@ -40,10 +40,16 @@ class PageHeading extends StatelessWidget {
 }
 
 class RoundIconButton extends StatelessWidget {
-  const RoundIconButton({super.key, required this.icon, this.onPressed});
+  const RoundIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    required this.tooltip,
+  });
 
   final IconData icon;
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
+  final String tooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -56,19 +62,25 @@ class RoundIconButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(15),
       ),
       child: IconButton(
-        onPressed: onPressed ?? () {},
+        onPressed: onPressed,
         icon: Icon(icon, size: 20, color: AppColors.navy),
-        tooltip: 'More options',
+        tooltip: tooltip,
       ),
     );
   }
 }
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {super.key, this.trailing});
+  const SectionTitle(
+    this.title, {
+    super.key,
+    this.trailing,
+    this.onTrailingTap,
+  });
 
   final String title;
   final String? trailing;
+  final VoidCallback? onTrailingTap;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +96,24 @@ class SectionTitle extends StatelessWidget {
             ),
           ),
         ),
-        if (trailing != null)
+        if (trailing != null && onTrailingTap != null)
+          TextButton(
+            onPressed: onTrailingTap,
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              trailing!,
+              style: const TextStyle(
+                color: AppColors.blue,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          )
+        else if (trailing != null)
           Text(
             trailing!,
             style: const TextStyle(
@@ -96,6 +125,12 @@ class SectionTitle extends StatelessWidget {
       ],
     );
   }
+}
+
+void showAppMessage(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+  );
 }
 
 class CardSurface extends StatelessWidget {
